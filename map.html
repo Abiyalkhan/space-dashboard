@@ -1,0 +1,42 @@
+<!DOCTYPE html>
+<html>
+<head>
+  <meta charset="utf-8">
+  <title>ISS Live Tracker</title>
+  <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css">
+  <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+  <style>
+    body { margin: 0; font-family: sans-serif; background: #0b1020; color: white; }
+    #info { padding: 12px; }
+    #map { height: 85vh; }
+  </style>
+</head>
+<body>
+  <div id="info">Loading...</div>
+  <div id="map"></div>
+  <script>
+    const map = L.map("map").setView([0, 0], 3);
+    L.tileLayer("https://tile.openstreetmap.org/{z}/{x}/{y}.png", {
+      attribution: "&copy; OpenStreetMap contributors"
+    }).addTo(map);
+    const iss = L.circleMarker([0, 0], { radius: 10, color: "red" }).addTo(map);
+
+    async function update() {
+      const info = document.getElementById("info");
+      try {
+        const r = await fetch("https://api.wheretheiss.at/v1/satellites/25544");
+        if (!r.ok) throw new Error(r.status);
+        const d = await r.json();
+        const pos = [d.latitude, d.longitude];
+        iss.setLatLng(pos);
+        map.panTo(pos);
+        info.textContent = `🛰️ Height: ${d.altitude.toFixed(0)} km | Speed: ${d.velocity.toFixed(0)} km/h | ${d.visibility}`;
+      } catch (e) {
+        info.textContent = "Data nahi mila, dobara koshish ho rahi hai...";
+      }
+      setTimeout(update, 5000);
+    }
+    update();
+  </script>
+</body>
+</html>
